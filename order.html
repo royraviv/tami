@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>טופס הזמנת מוצרי קונדיטוריה</title>
+    
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    <script type="text/javascript">
+        // *** כאן מגדירים את החיבור למייל ***
+        // יש להחליף את המרכאות למטה במפתח הציבורי שתקבלי מ-EmailJS
+        (function() {
+            emailjs.init("YOUR_PUBLIC_KEY"); 
+        })();
+    </script>
+
+    <style>
+        :root {
+            --primary-color: #6d4c41; /* צבע שוקולד */
+            --secondary-color: #f5f5f5;
+            --accent-color: #ffab00;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #fcfcfc;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            direction: rtl;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary-color);
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            font-weight: bold;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            font-size: 16px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box; /* מבטיח שהפדינג לא יגדיל את האלמנט */
+        }
+
+        /* עיצוב טבלת המוצרים */
+        .products-list {
+            margin-top: 20px;
+            border-top: 2px solid var(--secondary-color);
+        }
+
+        .product-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .product-name {
+            font-size: 16px;
+            flex-grow: 1;
+        }
+
+        .quantity-input {
+            width: 70px;
+            padding: 5px;
+            text-align: center;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+
+        .submit-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            border-radius: 5px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 30px;
+            transition: background 0.3s;
+        }
+
+        .submit-btn:hover {
+            background-color: #5d4037;
+        }
+
+        #message-area {
+            text-align: center;
+            margin-top: 20px;
+            font-weight: bold;
+            padding: 15px;
+            border-radius: 5px;
+            display: none;
+        }
+        
+        .success { background-color: #d4edda; color: #155724; }
+        .error { background-color: #f8d7da; color: #721c24; }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>טופס הזמנה - מוצרי קונדיטוריה</h1>
+    
+    <div class="form-group">
+        <label for="clientName">שם הלקוח / מוסד:</label>
+        <input type="text" id="clientName" placeholder="הכנס את שמך המלא כאן">
+    </div>
+
+    <h3>רשימת מוצרים</h3>
+    <p>אנא בחר את הכמות הרצויה ליד כל מוצר:</p>
+
+    <div id="products-container" class="products-list">
+        </div>
+
+    <button onclick="sendOrder()" class="submit-btn" id="sendBtn">שלח הזמנה</button>
+    <div id="message-area"></div>
+</div>
+
+<script>
+    // ==========================================
+    // אזור עריכת מוצרים למנהל האתר
+    // ==========================================
+    const productList = [
+        "כדור שוקולד קוקוס (20)",
+        "כדור שוקולד קוקוס (50)",
+        "כדור שוקולד סוכריות (20)",
+        "כדור שוקולד סוכריות (50)",
+        "כדור במבה (20)",
+        "כדור במבה (50)",
+        "כדור שוקולד לבן (20)",
+        "כדור שוקולד לבן (50)",
+        "כדור שוקולד לבן פיסטוק (20)",
+        "כדור שוקולד לבן פיסטוק (50)",
+        "כדורי תמרים (20)",
+        "כדורי תמרים (50)",
+        "כדורי בוטנים (20)",
+        "כדורי בוטנים (50)",
+        "כדורי טחינה (20)",
+        "כדורי טחינה (50)"
+    ];
+    // ==========================================
+    // סוף אזור עריכה
+    // ==========================================
+
+    // פונקציה לטעינת המוצרים לדף
+    function renderProducts() {
+        const container = document.getElementById('products-container');
+        let html = '';
+        
+        productList.forEach((product, index) => {
+            html += `
+            <div class="product-item">
+                <span class="product-name">${product}</span>
+                <input type="number" min="0" class="quantity-input" data-product="${product}" placeholder="0">
+            </div>
+            `;
+        });
+        
+        container.innerHTML = html;
+    }
+
+    // הרצת הפונקציה בעת טעינת הדף
+    renderProducts();
+
+    // פונקציה לשליחת ההזמנה
+    function sendOrder() {
+        const clientName = document.getElementById('clientName').value;
+        const msgArea = document.getElementById('message-area');
+        const sendBtn = document.getElementById('sendBtn');
+
+        // בדיקה שהוכנס שם
+        if (!clientName.trim()) {
+            alert("נא להכניס שם לקוח");
+            return;
+        }
+
+        // איסוף המוצרים שנבחרו (כמות גדולה מ-0)
+        const inputs = document.querySelectorAll('.quantity-input');
+        let orderDetails = "";
+        let hasItems = false;
+
+        inputs.forEach(input => {
+            const qty = input.value;
+            if (qty && parseInt(qty) > 0) {
+                orderDetails += `${input.getAttribute('data-product')}: ${qty} יחידות\n`;
+                hasItems = true;
+            }
+        });
+
+        if (!hasItems) {
+            alert("לא נבחרו מוצרים להזמנה");
+            return;
+        }
+
+        // שינוי כפתור ל"שולח..." ומניעת לחיצה כפולה
+        sendBtn.innerText = "שולח הזמנה...";
+        sendBtn.disabled = true;
+
+        // הכנת הפרמטרים לשליחה ל-EmailJS
+        // יש לוודא שיצרת ב-EmailJS טמפלייט שמקבל משתנים: client_name, order_details
+        const templateParams = {
+            client_name: clientName,
+            order_details: orderDetails,
+            to_email: "Natalibarkai1108@gmail.com" 
+        };
+
+        // שליחה (יש להחליף ל-SERVICE_ID ו-TEMPLATE_ID שלך)
+        emailjs.send('YOUR_SERVICE_ID', 'YOUR_TEMPLATE_ID', templateParams)
+            .then(function(response) {
+                console.log('SUCCESS!', response.status, response.text);
+                msgArea.innerText = "ההזמנה נשלחה בהצלחה! תודה רבה.";
+                msgArea.className = "success";
+                msgArea.style.display = "block";
+                
+                // איפוס הטופס
+                document.getElementById('clientName').value = "";
+                inputs.forEach(input => input.value = "");
+                
+                sendBtn.innerText = "שלח הזמנה";
+                sendBtn.disabled = false;
+                
+                // הסתרת ההודעה אחרי 5 שניות
+                setTimeout(() => {
+                    msgArea.style.display = "none";
+                }, 5000);
+
+            }, function(error) {
+                console.log('FAILED...', error);
+                msgArea.innerText = "אירעה שגיאה בשליחת ההזמנה, אנא נסה שוב או צור קשר טלפוני.";
+                msgArea.className = "error";
+                msgArea.style.display = "block";
+                sendBtn.innerText = "שלח הזמנה";
+                sendBtn.disabled = false;
+            });
+    }
+</script>
+
+</body>
+</html>
